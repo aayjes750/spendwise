@@ -1,10 +1,9 @@
-import os
-import json
 from typing import List
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from models import SpendingProfile, CardEvaluationResult, CreditCard, MultiCardWalletResult
+from database import load_cards
+from models import SpendingProfile, CardEvaluationResult, MultiCardWalletResult
 from engine import (
     rank_cards_for_profile,
     optimize_wallet_combo,
@@ -23,18 +22,13 @@ app.add_middleware(
 
 @app.get("/")
 def health_check():
-    return {"status": "ok", "message": "SpendWise API is running"}
-
-def load_card_database() -> List[CreditCard]:
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    json_path = os.path.join(base_dir, "cards_seed.json")
-    
-    if not os.path.exists(json_path):
-        json_path = os.path.join(os.getcwd(), "cards_seed.json")
-
-    with open(json_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    return [CreditCard(**card) for card in data]
+    cards, source = load_cards()
+    return {
+        "status": "ok",
+        "message": "SpendWise API is running",
+        "cards": len(cards),
+        "card_source": source,
+    }
 
 @app.post("/api/optimize", response_model=List[CardEvaluationResult])
 def optimize_cards(
@@ -42,7 +36,7 @@ def optimize_cards(
     include_business: bool = Query(default=False)
 ):
     try:
-        cards = load_card_database()
+        cards, _ = load_cards()
         return rank_cards_for_profile(cards, spending, include_business=include_business)
     except Exception as e:
         print(f"Error in /api/optimize: {e}")
@@ -55,7 +49,7 @@ def optimize_wallet(
     include_business: bool = Query(default=False)
 ):
     try:
-        cards = load_card_database()
+        cards, _ = load_cards()
         return optimize_wallet_combo(
             cards, 
             spending, 
@@ -74,7 +68,7 @@ def optimize_wallets(
     include_business: bool = Query(default=False)
 ):
     try:
-        cards = load_card_database()
+        cards, _ = load_cards()
         return optimize_top_wallets(
             cards, 
             spending, 
@@ -92,7 +86,7 @@ def optimize_no_annual_fee_cards(
     include_business: bool = Query(default=False)
 ):
     try:
-        cards = load_card_database()
+        cards, _ = load_cards()
         no_fee_cards = [c for c in cards if c.annual_fee == 0.0]
         return rank_cards_for_profile(
             no_fee_cards, 
@@ -109,7 +103,7 @@ def optimize_student_cards(
     spending: SpendingProfile,
 ):
     try:
-        cards = load_card_database()
+        cards, _ = load_cards()
         student_cards = [c for c in cards if c.is_student]
         return rank_cards_for_profile(
             student_cards,
@@ -128,7 +122,7 @@ def optimize_no_fee_wallets(
     include_business: bool = Query(default=False)
 ):
     try:
-        cards = load_card_database()
+        cards, _ = load_cards()
         no_fee_cards = [c for c in cards if c.annual_fee == 0.0]
         return optimize_top_wallets(
             no_fee_cards,

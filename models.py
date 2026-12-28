@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -53,6 +54,13 @@ class CreditCard(BaseModel):
     # may land on. None means any category except catch_all.
     bonus_eligible_categories: Optional[List[str]] = None
 
+    # Multiplies everything earned in year one (Discover doubles it).
+    first_year_multiplier: float = 1.0
+
+    # False once the card is closed to new applicants.
+    is_active: bool = True
+    source_url: Optional[str] = None
+    last_verified: Optional[date] = None
     note: Optional[str] = None
 
     @model_validator(mode="after")
