@@ -1,6 +1,12 @@
-import React, { useState } from 'react';
+import { useRef, useState } from 'react';
 import axios from 'axios';
 import { ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
+
+// Set VITE_API_URL to use a local backend, e.g. http://localhost:8000
+const API_URL = import.meta.env.VITE_API_URL ?? 'https://spendwise-api-b5im.onrender.com';
+
+// How long to wait before explaining that the free server is starting up.
+const SLOW_REQUEST_MS = 4000;
 
 const CATEGORIES = [
   { id: 'grocery', label: 'Groceries', defaultVal: 6000 },
@@ -11,21 +17,73 @@ const CATEGORIES = [
   { id: 'catch_all', label: 'General & other spending', defaultVal: 4800 },
 ];
 
-const money = (n) => (n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd = (n, digits = 2) => {
+  const amount = Math.abs(n ?? 0).toLocaleString(undefined, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return n < 0 ? `-$${amount}` : `$${amount}`;
+};
+
+const ENDPOINTS = {
+  single: 'optimize',
+  wallet: 'optimize-wallets',
+  'no-fee': 'optimize-no-fee',
+  'no-fee-wallet': 'optimize-wallets-no-fee',
+  student: 'optimize-student',
+};
+
+function MissedBonusNote({ card, showName = false }) {
+  const missed = card.missed_bonus;
+  if (!missed) return null;
+  const requirement = `${usd(missed.spend_requirement, 0)} of spending in ${missed.months} months`;
+  return (
+    <p className="text-xs text-[#4B5B54] max-w-md">
+      {showName ? `${card.card_name}: ` : ''}
+      {usd(missed.value, 0)} bonus not counted. It needs {requirement}
+      {missed.conflicts_with_other_card
+        ? ', and your spending can’t meet that and the other card’s requirement in time.'
+        : `; at this pace you’d spend about ${usd(Math.floor(missed.projected_spend), 0)}.`}
+    </p>
+  );
+}
 
 export default function App() {
   const [spending, setSpending] = useState(
     CATEGORIES.reduce((acc, cat) => ({ ...acc, [cat.id]: cat.defaultVal }), {})
   );
-  const [mode, setMode] = useState('single'); // 'single' | 'wallet' | 'no-fee'
+  const [mode, setMode] = useState('single'); // a key of ENDPOINTS
   const [includeBusiness, setIncludeBusiness] = useState(false);
   const [results, setResults] = useState([]);
   const [walletCombos, setWalletCombos] = useState([]);
   const [expandedCard, setExpandedCard] = useState(null);
   const [loading, setLoading] = useState(false);
   const [hasCalculated, setHasCalculated] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const requestRef = useRef(null); // AbortController for the request in progress
+
+  const isPairMode = mode === 'wallet' || mode === 'no-fee-wallet';
+
+  // Results only describe the inputs they were calculated from, so drop them,
+  // and any request still in progress, when an input changes.
+  const clearResults = (message = null) => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setLoading(false);
+    setIsSlow(false);
+    setHasCalculated(false);
+    setExpandedCard(null);
+    setNotice(message);
+  };
+
+  const handleSettingChange = () => {
+    const hadResults = hasCalculated || loading;
+    clearResults(hadResults ? 'Your inputs changed. Calculate again to see updated results.' : notice);
+  };
 
   const handleInputChange = (category, value) => {
+    handleSettingChange();
     setSpending((prev) => ({
       ...prev,
       [category]: Math.max(0, Number(value) || 0),
@@ -33,31 +91,38 @@ export default function App() {
   };
 
   const calculateOptimizedCards = async () => {
+    clearResults();
+    const request = new AbortController();
+    requestRef.current = request;
     setLoading(true);
+    const slowTimer = setTimeout(() => {
+      if (requestRef.current === request) setIsSlow(true);
+    }, SLOW_REQUEST_MS);
+
+    const params = {};
+    if (mode !== 'student') params.include_business = includeBusiness;
+    if (isPairMode) params.top_n = 3;
+
     try {
-      const queryParam = `?include_business=${includeBusiness}`;
-      if (mode === 'single') {
-        const response = await axios.post(`https://spendwise-api-b5im.onrender.com/api/optimize${queryParam}`, spending);
-        setResults(response.data);
-      } else if (mode === 'wallet') {
-        const response = await axios.post(`https://spendwise-api-b5im.onrender.com/api/optimize-wallets${queryParam}&top_n=3`, spending);
-        setWalletCombos(response.data);
-      } else if (mode === 'no-fee') {
-        const response = await axios.post(`https://spendwise-api-b5im.onrender.com/api/optimize-no-fee${queryParam}`, spending);
-        setResults(response.data);
-      } else if (mode === 'no-fee-wallet') {
-        const response = await axios.post(`https://spendwise-api-b5im.onrender.com/api/optimize-wallets-no-fee${queryParam}&top_n=3`, spending);
-        setWalletCombos(response.data);
-      } else if (mode === 'student') {
-        const response = await axios.post(`https://spendwise-api-b5im.onrender.com/api/optimize-student`, spending);
-        setResults(response.data);
-      }
+      const { data } = await axios.post(`${API_URL}/api/${ENDPOINTS[mode]}`, spending, {
+        params,
+        signal: request.signal,
+      });
+      if (requestRef.current !== request) return;
+      if (isPairMode) setWalletCombos(data);
+      else setResults(data);
       setHasCalculated(true);
     } catch (err) {
+      if (requestRef.current !== request) return; // replaced or cancelled
       console.error('Calculation failed:', err);
-      alert('Could not reach the backend. The free Render instance may be waking up — try again in a moment.');
+      setNotice('Something went wrong reaching the server. Please try again in a moment.');
     } finally {
-      setLoading(false);
+      clearTimeout(slowTimer);
+      if (requestRef.current === request) {
+        requestRef.current = null;
+        setLoading(false);
+        setIsSlow(false);
+      }
     }
   };
 
@@ -91,7 +156,7 @@ export default function App() {
             {Object.entries(modeCopy).map(([key, copy]) => (
               <button
                 key={key}
-                onClick={() => { setMode(key); setHasCalculated(false); }}
+                onClick={() => { setMode(key); clearResults(); }}
                 className={`pb-3 text-sm font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
                   mode === key
                     ? 'border-[#16231F] text-[#16231F]'
@@ -107,7 +172,7 @@ export default function App() {
             <input
               type="checkbox"
               checked={includeBusiness}
-              onChange={(e) => setIncludeBusiness(e.target.checked)}
+              onChange={(e) => { setIncludeBusiness(e.target.checked); handleSettingChange(); }}
               className="w-4 h-4 accent-[#16231F] cursor-pointer"
             />
             Include business cards
@@ -127,7 +192,7 @@ export default function App() {
                   <div className="flex justify-between items-baseline mb-2">
                     <label htmlFor={cat.id} className="text-sm text-[#16231F]">{cat.label}</label>
                     <span className="font-['IBM_Plex_Mono',_monospace] text-sm tabular-nums">
-                      ${money(spending[cat.id])}
+                      {usd(spending[cat.id])}
                     </span>
                   </div>
                   <input
@@ -151,7 +216,7 @@ export default function App() {
             <div className="flex justify-between items-baseline border-t-2 border-[#16231F] mt-2 pt-3">
               <span className="text-sm font-medium">Total annual spend</span>
               <span className="font-['IBM_Plex_Mono',_monospace] text-base tabular-nums font-medium">
-                ${money(totalAnnualSpend)}
+                {usd(totalAnnualSpend)}
               </span>
             </div>
 
@@ -170,7 +235,7 @@ export default function App() {
           <section className="lg:col-span-7">
             <h2 className="font-['Fraunces',_serif] text-xl mb-1">{modeCopy[mode].heading}</h2>
             <p className="text-sm text-[#4B5B54] mb-1">
-              {mode === 'wallet' || mode === 'no-fee-wallet'
+              {isPairMode
                 ? 'Two-card combinations ranked by combined first-year value.'
                 : mode === 'student'
                 ? 'Cards built for no or limited credit history, ranked by first-year value.'
@@ -188,9 +253,15 @@ export default function App() {
 
             {!hasCalculated ? (
               <div className="border border-dashed border-[#B7C4B2] py-16 text-center text-[#7C8A82]">
-                <p className="text-sm">Set your spending, then calculate to see results here.</p>
+                <p className="text-sm px-6" role="status">
+                  {isSlow
+                    ? 'Waking up the server. The first visit after a quiet spell can take up to a minute.'
+                    : loading
+                    ? 'Calculating…'
+                    : notice ?? 'Set your spending, then calculate to see results here.'}
+                </p>
               </div>
-            ) : mode === 'wallet' || mode === 'no-fee-wallet' ? (
+            ) : isPairMode ? (
               <div>
                 {walletCombos.map((wallet, comboIdx) => (
                   <div key={comboIdx} className="border-t border-[#C7D2C4] py-5 first:border-t-0 first:pt-0">
@@ -204,22 +275,28 @@ export default function App() {
                         </span>
                       </div>
                       <span className="font-['IBM_Plex_Mono',_monospace] text-lg tabular-nums font-medium whitespace-nowrap">
-                        ${money(wallet.total_net_value)}
+                        {usd(wallet.total_net_value)}
                       </span>
                     </div>
 
                     <div className="flex gap-6 text-xs text-[#4B5B54] mb-3 pl-9">
-                      <span>Rewards <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#16231F]">${money(wallet.total_annual_rewards)}</span></span>
-                      <span>Bonus <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#8A6D3B]">+${money(wallet.total_signup_bonus)}</span></span>
-                      <span>Fees <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#A23B2E]">-${money(wallet.total_effective_fee)}</span></span>
+                      <span>Rewards <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#16231F]">{usd(wallet.total_annual_rewards)}</span></span>
+                      <span>Bonus <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#8A6D3B]">{wallet.total_signup_bonus > 0 ? '+' : ''}{usd(wallet.total_signup_bonus)}</span></span>
+                      <span>Fees <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#A23B2E]">{usd(-wallet.total_effective_fee)}</span></span>
                     </div>
 
                     <div className="pl-9 space-y-1">
-                      {wallet.cards.map((card, idx) => (
+                      {wallet.cards.map((card) => (
                         <div key={card.card_id} className="flex justify-between text-sm text-[#4B5B54]">
                           <span>{card.card_name}</span>
-                          <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums">${money(card.net_first_year_value)}</span>
+                          <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums">{usd(card.net_first_year_value)}</span>
                         </div>
+                      ))}
+                    </div>
+
+                    <div className="pl-9 mt-2 space-y-1 empty:hidden">
+                      {wallet.cards.map((card) => (
+                        <MissedBonusNote key={card.card_id} card={card} showName />
                       ))}
                     </div>
                   </div>
@@ -242,16 +319,20 @@ export default function App() {
                           <span className="text-base font-medium">{card.card_name}</span>
                         </div>
                         <span className="font-['IBM_Plex_Mono',_monospace] text-lg tabular-nums font-medium whitespace-nowrap">
-                          ${money(card.net_first_year_value)}
+                          {usd(card.net_first_year_value)}
                         </span>
                       </div>
 
                       <div className="flex gap-6 text-xs text-[#4B5B54] pl-9 mb-2">
-                        <span>Rewards <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#16231F]">${money(card.annual_rewards)}</span></span>
+                        <span>Rewards <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#16231F]">{usd(card.annual_rewards)}</span></span>
                         <span>Bonus <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#8A6D3B]">
-                          {card.signup_bonus_earned > 0 ? `+$${money(card.signup_bonus_earned)}` : '$0.00'}
+                          {card.signup_bonus_earned > 0 ? '+' : ''}{usd(card.signup_bonus_earned)}
                         </span></span>
-                        <span>Fee <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#A23B2E]">-${money(card.effective_annual_fee)}</span></span>
+                        <span>Fee <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums text-[#A23B2E]">{usd(-card.effective_annual_fee)}</span></span>
+                      </div>
+
+                      <div className="pl-9 mb-2 empty:hidden">
+                        <MissedBonusNote card={card} />
                       </div>
 
                       <button
@@ -267,7 +348,7 @@ export default function App() {
                           {Object.entries(card.breakdown).map(([category, amount]) => (
                             <div key={category} className="flex justify-between border-b border-dotted border-[#C7D2C4] pb-1">
                               <span className="text-[#4B5B54]">{category.replace('_', ' ')}</span>
-                              <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums">${money(amount)}</span>
+                              <span className="font-['IBM_Plex_Mono',_monospace] tabular-nums">{usd(amount)}</span>
                             </div>
                           ))}
                         </div>
