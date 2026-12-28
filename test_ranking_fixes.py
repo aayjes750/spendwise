@@ -73,6 +73,29 @@ def test_wallet_earns_both_bonuses_when_spend_covers_both():
     assert result.total_signup_bonus == 1200
 
 
+# explaining bonuses that weren't counted
+
+def test_missed_bonus_reports_requirement_and_projected_spend(cards, default_profile):
+    result = calculate_card_rewards(cards["Chase Sapphire Preferred"], default_profile)
+    assert result.missed_bonus.spend_requirement == 5000
+    assert result.missed_bonus.months == 3
+    assert result.missed_bonus.projected_spend == 4800
+    assert not result.missed_bonus.conflicts_with_other_card
+
+
+def test_no_missed_bonus_when_earned_or_not_offered():
+    profile = SpendingProfile(catch_all=12000)
+    assert calculate_card_rewards(bonus_card("A", 200, 500, 3), profile).missed_bonus is None
+    assert calculate_card_rewards(bonus_card("B", 0, 0, 0), profile).missed_bonus is None
+
+
+def test_wallet_explains_bonus_lost_to_the_other_card():
+    pair = [bonus_card("A", 500, 3000, 3), bonus_card("B", 700, 3000, 3)]
+    a, b = wallet(pair, SpendingProfile(catch_all=16000)).cards
+    assert a.missed_bonus.conflicts_with_other_card
+    assert b.missed_bonus is None
+
+
 # 3. Bank of America choice category
 
 def test_bofa_choice_category_gets_bonus_rate(cards):

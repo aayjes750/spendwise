@@ -87,6 +87,18 @@ class CreditCard(BaseModel):
         return self
 
 
+class MissedBonus(BaseModel):
+    """Why a card's sign-up bonus wasn't counted."""
+
+    value: float
+    spend_requirement: float
+    months: float
+    projected_spend: float  # total spending expected within those months
+    # True if the bonus is reachable alone, but not together with the other
+    # bonuses counted in the same wallet.
+    conflicts_with_other_card: bool = False
+
+
 class CardEvaluationResult(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -96,6 +108,7 @@ class CardEvaluationResult(BaseModel):
     annual_fee: float
     effective_annual_fee: float
     signup_bonus_earned: float
+    missed_bonus: Optional[MissedBonus] = None
     annual_rewards: float
     net_first_year_value: float
     breakdown: Dict[str, float]

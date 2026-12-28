@@ -1,7 +1,7 @@
 from itertools import combinations, product
 from typing import Dict, FrozenSet, List, Optional, Set
 
-from models import CreditCard, SpendingProfile, CardEvaluationResult, MultiCardWalletResult
+from models import CreditCard, SpendingProfile, CardEvaluationResult, MissedBonus, MultiCardWalletResult
 
 # Categories that share a single combined spending cap on some cards
 # (e.g. one card that caps 5% across grocery + gas + dining together,
@@ -158,6 +158,21 @@ def _attainable_bonuses(cards: List[CreditCard], annual_spend: float) -> Set[str
     return best
 
 
+def _missed_bonus(
+    card: CreditCard, attainable: Set[str], annual_spend: float
+) -> Optional[MissedBonus]:
+    """Details for explaining an uncounted bonus, or None if there isn't one."""
+    if card.signup_bonus_value <= 0 or card.id in attainable:
+        return None
+    return MissedBonus(
+        value=card.signup_bonus_value,
+        spend_requirement=card.signup_bonus_spend_req,
+        months=card.signup_bonus_timeline_months,
+        projected_spend=round(annual_spend / 12 * card.signup_bonus_timeline_months, 2),
+        conflicts_with_other_card=card.id in _attainable_bonuses([card], annual_spend),
+    )
+
+
 def _effective_fee(card: CreditCard, spend_map: Dict[str, float]) -> float:
     base_fee = 0.0 if card.annual_fee_waived_first_year else card.annual_fee
     credit = card.credits
@@ -184,6 +199,7 @@ def calculate_card_rewards(card: CreditCard, spd: SpendingProfile) -> CardEvalua
         annual_fee=card.annual_fee,
         effective_annual_fee=round(eff_fee, 2),
         signup_bonus_earned=round(sub_earned, 2),
+        missed_bonus=_missed_bonus(card, attainable, sum(spend_map.values())),
         annual_rewards=round(tot_rewards, 2),
         net_first_year_value=round(net_val, 2),
         breakdown=breakdown,
@@ -293,6 +309,7 @@ def evaluate_single_wallet(
                 annual_fee=card.annual_fee,
                 effective_annual_fee=base_eval.effective_annual_fee,
                 signup_bonus_earned=round(bonus, 2),
+                missed_bonus=_missed_bonus(card, attainable, sum(spend_map.values())),
                 annual_rewards=round(per_card_rewards[card.id], 2),
                 net_first_year_value=round(
                     per_card_rewards[card.id] + bonus - base_eval.effective_annual_fee, 2
