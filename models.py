@@ -26,10 +26,15 @@ class CreditCard(BaseModel):
         default=False, alias="annual_fee_waived_first_year"
     )
     credits: float = 0.0
+    # If set, `credits` only offsets spending in this category (e.g. a $300
+    # travel credit is worth nothing to someone who doesn't travel).
+    credits_category: Optional[str] = None
     signup_bonus_value: float = Field(default=0.0, alias="signup_bonus_value")
     signup_bonus_spend_req: float = Field(
         default=0.0, alias="signup_bonus_spend_requirement"
     )
+    # Months allowed to meet the spend requirement.
+    signup_bonus_timeline_months: float = 12
     point_valuation: float = Field(default=0.01, alias="pointValuation")
     rates: Dict[str, float] = Field(default_factory=dict, alias="reward_rates")
 
@@ -43,6 +48,10 @@ class CreditCard(BaseModel):
     cap_cat: Optional[str] = Field(default=None, alias="spending_cap_category")
     cap_limit: Optional[float] = Field(default=None, alias="spending_cap_limit")
     rate_after_cap: Optional[float] = Field(default=None, alias="reward_rate_after_cap")
+
+    # Categories a variable bonus ("top category" / "category of your choice")
+    # may land on. None means any category except catch_all.
+    bonus_eligible_categories: Optional[List[str]] = None
 
     note: Optional[str] = None
 
