@@ -2,7 +2,7 @@
 
 **Live demo:** [spendwise-aayjes.vercel.app](https://spendwise-aayjes.vercel.app) · *Work in progress*
 
-SpendWise recommends credit cards based on how you actually spend. Enter your yearly spending by category, and it ranks 46+ cards across 12+ issuers by projected first-year net value (rewards + sign-up bonus − annual fee).
+SpendWise recommends credit cards based on how you actually spend. Enter your yearly spending by category, and it ranks 54 cards from 10 issuers by projected first-year net value (rewards + sign-up bonus − annual fee).
 
 ## Features
 
@@ -15,6 +15,7 @@ SpendWise recommends credit cards based on how you actually spend. Enter your ye
 ## Tech stack
 
 - **Backend:** Python, FastAPI, Pydantic (deployed on Render)
+- **Database:** Postgres
 - **Frontend:** React + Vite (deployed on Vercel)
 - **Tests:** pytest regression suite, run on every push via GitHub Actions
 
@@ -35,6 +36,21 @@ npm run dev
 # tests
 python3 -m pytest -v
 ```
+
+## Card database
+
+`cards_seed.json` is the source of truth for card terms. `seed_db.py` creates the tables in `schema.sql` and loads the file into Postgres:
+
+```bash
+export DATABASE_URL="postgresql://..."
+python3 seed_db.py
+```
+
+To change or add a card, edit `cards_seed.json` and run `seed_db.py` again. Set `"is_active": false` when a card closes to new applicants. Each card has a `source_url` and a `last_verified` date; a missing date means a detail is unconfirmed.
+
+Without `DATABASE_URL`, or if the database can't be reached, the API uses `cards_seed.json` directly. The API's root URL reports which source is in use.
+
+**How cards are valued:** points count as 1 cent each. Travel rates apply only when they cover flights and hotels booked directly. Rotating categories, and credits limited to certain merchants or booking portals, are not counted.
 
 ## Status
 

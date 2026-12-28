@@ -1,13 +1,9 @@
 """Quick demo: rank the top 5 cards for a sample spending profile."""
-import json
-
-from models import CreditCard, SpendingProfile
+from database import load_cards
 from engine import rank_cards_for_profile
+from models import SpendingProfile
 
-with open("cards_seed.json", "r") as f:
-    cards_data = json.load(f)
-
-cards = [CreditCard(**c) for c in cards_data]
+cards, _ = load_cards()
 
 sample_spending = SpendingProfile(
     grocery=6000.0,

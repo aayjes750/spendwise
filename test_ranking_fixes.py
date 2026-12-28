@@ -2,7 +2,7 @@
 Regression tests for five bugs that produced wrong rankings:
   1. Sign-up bonuses ignored the deadline for meeting the spend requirement.
   2. Wallets counted the same spending toward several sign-up bonuses.
-  3. Bank of America's 3% choice category was never applied.
+  3. Bank of America's choice category bonus was never applied.
   4. Sapphire Reserve's travel credit was only mentioned in its note.
   5. Wallets fixed Custom Cash's bonus category before assigning categories.
 """
@@ -75,10 +75,10 @@ def test_wallet_earns_both_bonuses_when_spend_covers_both():
 
 # 3. Bank of America choice category
 
-def test_bofa_choice_category_earns_three_percent(cards):
+def test_bofa_choice_category_gets_bonus_rate(cards):
     boa = cards["Bank of America Customized Cash Rewards"]
     result = calculate_card_rewards(boa, SpendingProfile(dining=5000))
-    assert result.annual_rewards == pytest.approx(150)
+    assert result.annual_rewards == pytest.approx(5000 * 0.06)  # first-year rate
 
 
 def test_bofa_cap_is_shared_and_grocery_is_not_a_choice(cards):
@@ -86,7 +86,7 @@ def test_bofa_cap_is_shared_and_grocery_is_not_a_choice(cards):
     result = calculate_card_rewards(boa, SpendingProfile(grocery=8000, dining=5000))
     assert result.breakdown["grocery"] == pytest.approx(8000 * 0.02)
     # $2,000 of the $10,000 cap is left for dining
-    assert result.breakdown["dining"] == pytest.approx(2000 * 0.03 + 3000 * 0.01)
+    assert result.breakdown["dining"] == pytest.approx(2000 * 0.06 + 3000 * 0.01)
 
 
 # 4. Sapphire Reserve travel credit

@@ -6,8 +6,6 @@ from models import CreditCard, SpendingProfile, CardEvaluationResult, MultiCardW
 # Categories that share a single combined spending cap on some cards
 # (e.g. one card that caps 5% across grocery + gas + dining together,
 # rather than capping each category separately).
-# A card's variable bonus category (see below) always counts toward its cap,
-# so it doesn't need to be listed here.
 COMBINED_CAP_GROUPS = {
     "combined_bonus_categories": ["grocery", "gas", "dining"],
     "combined_business_bonus_categories": ["dining", "gas"],
@@ -23,20 +21,23 @@ AUTO_CATEGORY_KEYS = {"highest_spending_category"}
 CHOICE_CATEGORY_KEYS = {"custom_choice_category", "custom_choice_five_percent_tier"}
 DYNAMIC_CATEGORY_KEYS = AUTO_CATEGORY_KEYS | CHOICE_CATEGORY_KEYS
 
+# Caps that a card's variable bonus category counts toward. Any other cap
+# (e.g. one on streaming only) leaves the variable category uncapped.
+DYNAMIC_CAP_KEYS = DYNAMIC_CATEGORY_KEYS | {"custom_choice_and_grocery_combined"}
+
 RewardTable = Dict[FrozenSet[str], Dict[str, float]]
 
 
 def _base_rate(card: CreditCard, cat: str) -> float:
     if cat in card.rates:
         return card.rates[cat]
-    # KNOWN SIMPLIFICATION: the app doesn't distinguish "travel booked
-    # through the issuer's portal" from general travel spend, so a card
-    # whose only travel rate is portal-specific is treated as if that rate
-    # applies to all travel. This slightly overstates value for cardholders
-    # who don't book through the portal.
-    if cat == "travel" and "travel_portal_booking" in card.rates:
-        return card.rates["travel_portal_booking"]
+    # Rates that need a booking through the issuer's own travel portal
+    # ("travel_portal_booking") are deliberately not applied to general travel.
     return card.rates.get("catch_all", 0.01)
+
+
+def _value_per_point(card: CreditCard) -> float:
+    return card.point_valuation / 0.01 * card.first_year_multiplier
 
 
 def _dynamic_key(card: CreditCard) -> Optional[str]:
@@ -85,17 +86,17 @@ def _earn_for_category(
         rate = _base_rate(card, cat)
 
     if not (card.cap_cat and card.cap_limit):
-        return spend * rate * (card.point_valuation / 0.01)
+        return spend * rate * _value_per_point(card)
 
     group = COMBINED_CAP_GROUPS.get(card.cap_cat)
     in_capped_group = (
-        is_dynamic_target
+        (is_dynamic_target and card.cap_cat in DYNAMIC_CAP_KEYS)
         or cat == card.cap_cat
         or (group is not None and cat in group)
     )
 
     if not in_capped_group:
-        return spend * rate * (card.point_valuation / 0.01)
+        return spend * rate * _value_per_point(card)
 
     post_rate = card.rate_after_cap if card.rate_after_cap is not None else rate
     cap = card.cap_limit
@@ -105,7 +106,7 @@ def _earn_for_category(
     over = spend - elig
     cap_usage[card.id] = used + elig
 
-    return (elig * rate + over * post_rate) * (card.point_valuation / 0.01)
+    return (elig * rate + over * post_rate) * _value_per_point(card)
 
 
 def _best_breakdown(card: CreditCard, spend_map: Dict[str, float]) -> Dict[str, float]:
