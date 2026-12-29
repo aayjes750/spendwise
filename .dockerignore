@@ -4,6 +4,7 @@
 !requirements.txt
 !requirements-dev.txt
 !main.py
+!ai.py
 !engine.py
 !models.py
 !database.py

@@ -21,13 +21,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 FROM base AS test
 COPY requirements-dev.txt .
 RUN pip install --no-cache-dir -r requirements-dev.txt
-COPY main.py engine.py models.py database.py seed_db.py schema.sql cards_seed.json ./
+COPY main.py ai.py engine.py models.py database.py seed_db.py schema.sql cards_seed.json ./
 COPY test_*.py ./
 CMD ["python", "-m", "pytest", "-v", "-p", "no:cacheprovider"]
 
 # ---------- runtime ----------
 FROM base AS runtime
-COPY main.py engine.py models.py database.py seed_db.py schema.sql cards_seed.json ./
+COPY main.py ai.py engine.py models.py database.py seed_db.py schema.sql cards_seed.json ./
 
 # Containers run as root by default. Use an unprivileged user instead, so a bug
 # in the app gives an attacker as little as possible.

@@ -1,12 +1,8 @@
 import { useRef, useState } from 'react';
 import axios from 'axios';
 import { ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
-
-// Set VITE_API_URL to use a local backend, e.g. http://localhost:8000
-const API_URL = import.meta.env.VITE_API_URL ?? 'https://spendwise-api-b5im.onrender.com';
-
-// How long to wait before explaining that the free server is starting up.
-const SLOW_REQUEST_MS = 4000;
+import AskBox from './AskBox';
+import { API_URL, SLOW_REQUEST_MS, WAKING_UP, usd } from './shared';
 
 const CATEGORIES = [
   { id: 'grocery', label: 'Groceries', defaultVal: 6000 },
@@ -17,14 +13,6 @@ const CATEGORIES = [
   { id: 'streaming', label: 'Streaming & entertainment', defaultVal: 600 },
   { id: 'catch_all', label: 'General & other spending', defaultVal: 4800 },
 ];
-
-const usd = (n, digits = 2) => {
-  const amount = Math.abs(n ?? 0).toLocaleString(undefined, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-  return n < 0 ? `-$${amount}` : `$${amount}`;
-};
 
 const ENDPOINTS = {
   single: 'optimize',
@@ -143,7 +131,7 @@ export default function App() {
 
         {/* Masthead */}
         <header className="mb-10">
-          <div className="flex items-baseline justify-between flex-wrap gap-2 border-b-2 border-[#16231F] pb-4">
+          <div className="flex items-baseline justify-between flex-wrap gap-2 border-b-2 border-[#16231F] pb-4 mb-8">
             <h1 className="font-['Fraunces',_serif] text-4xl md:text-5xl font-normal tracking-tight">
               SpendWise
             </h1>
@@ -151,6 +139,8 @@ export default function App() {
               A ledger for finding the credit card worth the most to you, dollar for dollar.
             </p>
           </div>
+
+          <AskBox />
 
           {/* Mode selector — underline tabs, not pill buttons */}
           <nav className="flex gap-6 mt-5 border-b border-[#C7D2C4]">
@@ -256,7 +246,7 @@ export default function App() {
               <div className="border border-dashed border-[#B7C4B2] py-16 text-center text-[#7C8A82]">
                 <p className="text-sm px-6" role="status">
                   {isSlow
-                    ? 'Waking up the server. The first visit after a quiet spell can take up to a minute.'
+                    ? WAKING_UP
                     : loading
                     ? 'Calculating…'
                     : notice ?? 'Set your spending, then calculate to see results here.'}
