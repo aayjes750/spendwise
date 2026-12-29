@@ -1,4 +1,5 @@
 from datetime import date
+from enum import Enum
 from typing import Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -8,10 +9,23 @@ class SpendingProfile(BaseModel):
 
     grocery: float = Field(default=0.0, ge=0)
     dining: float = Field(default=0.0, ge=0)
-    travel: float = Field(default=0.0, ge=0)
+    flights: float = Field(default=0.0, ge=0)
+    hotels: float = Field(default=0.0, ge=0)
     gas: float = Field(default=0.0, ge=0)
     streaming: float = Field(default=0.0, ge=0)
     catch_all: float = Field(default=0.0, ge=0, alias="catchAll")
+
+    @model_validator(mode="before")
+    @classmethod
+    def split_combined_travel(cls, data):
+        """Accept the older single `travel` amount, split evenly, so a page
+        opened before this change still gets sensible results."""
+        if isinstance(data, dict) and isinstance(data.get("travel"), (int, float)):
+            data = dict(data)
+            half = data.pop("travel") / 2
+            data["flights"] = data.get("flights", 0) + half
+            data["hotels"] = data.get("hotels", 0) + half
+        return data
 
 
 class CreditCard(BaseModel):
@@ -56,6 +70,8 @@ class CreditCard(BaseModel):
 
     # Multiplies everything earned in year one (Discover doubles it).
     first_year_multiplier: float = 1.0
+    # Rates that replace the ones in `rates` after the first year.
+    ongoing_rates: Optional[Dict[str, float]] = None
 
     # False once the card is closed to new applicants.
     is_active: bool = True
@@ -85,6 +101,46 @@ class CreditCard(BaseModel):
             self.is_student = True
 
         return self
+
+
+class PurchaseCategory(str, Enum):
+    """What a single purchase can be. Values match the names used in card data."""
+
+    GROCERY = "grocery"
+    ONLINE_GROCERY = "online_grocery"
+    WHOLESALE_CLUBS = "wholesale_clubs"
+    DINING = "dining"
+    FLIGHTS = "flights"
+    HOTELS = "hotels"
+    GAS = "gas"
+    TRANSIT = "transit"
+    STREAMING = "streaming"
+    ENTERTAINMENT = "entertainment"
+    DRUGSTORE = "drugstore"
+    HOME_IMPROVEMENT = "home_improvement"
+    OFFICE_SUPPLIES = "office_supplies"
+    PHONE = "phone"
+    AMAZON = "amazon"
+    ONLINE_RETAIL = "online_retail"
+    CATCH_ALL = "catch_all"  # anything else
+
+
+class Purchase(BaseModel):
+    category: PurchaseCategory
+    amount: float = Field(gt=0, le=1_000_000, allow_inf_nan=False)
+    # Compare only these cards, e.g. the ones someone owns. None means all.
+    card_ids: Optional[List[str]] = None
+
+
+class PurchaseResult(BaseModel):
+    card_id: str
+    card_name: str
+    issuer: str
+    reward: float  # dollars back on this purchase
+    rate: float    # reward / amount
+    # What has to be true for the reward to be right, in plain English.
+    conditions: List[str]
+    note: Optional[str] = None  # the card's own note, e.g. a required membership
 
 
 class MissedBonus(BaseModel):

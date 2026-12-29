@@ -36,7 +36,7 @@ def cards():
 @pytest.fixture
 def profile():
     return SpendingProfile(
-        grocery=6000.0, dining=4000.0, travel=2500.0, gas=2000.0,
+        grocery=6000.0, dining=4000.0, flights=1500.0, hotels=1000.0, gas=2000.0,
         streaming=300.0, catch_all=14000.0,
     )
 
@@ -60,7 +60,7 @@ def test_spending_profile_dumps_engine_category_names(profile):
     """The engine looks up categories by these names. If an alias change
     breaks the mapping, every lookup would silently miss."""
     keys = set(profile.model_dump().keys())
-    for expected in ["grocery", "dining", "travel", "gas", "catch_all"]:
+    for expected in ["grocery", "dining", "flights", "hotels", "gas", "catch_all"]:
         assert expected in keys, f"SpendingProfile is missing '{expected}'"
 
 

@@ -25,7 +25,7 @@ def cards():
 def default_profile():
     """The amounts the website starts with."""
     return SpendingProfile(
-        grocery=6000, dining=3600, travel=2400, gas=1800,
+        grocery=6000, dining=3600, flights=1400, hotels=1000, gas=1800,
         streaming=600, catch_all=4800,
     )
 
@@ -114,10 +114,10 @@ def test_bofa_cap_is_shared_and_grocery_is_not_a_choice(cards):
 
 # 4. Sapphire Reserve travel credit
 
-@pytest.mark.parametrize("travel, credit", [(0, 0), (100, 100), (2400, 300)])
-def test_travel_credit_reduces_fee_up_to_travel_spend(cards, travel, credit):
+@pytest.mark.parametrize("hotels, credit", [(0, 0), (100, 100), (2400, 300)])
+def test_travel_credit_reduces_fee_up_to_travel_spend(cards, hotels, credit):
     csr = cards["Chase Sapphire Reserve"]
-    result = calculate_card_rewards(csr, SpendingProfile(travel=travel))
+    result = calculate_card_rewards(csr, SpendingProfile(hotels=hotels))
     assert result.effective_annual_fee == csr.annual_fee - credit
 
 

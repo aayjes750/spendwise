@@ -3,9 +3,10 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from database import load_cards
-from models import SpendingProfile, CardEvaluationResult, MultiCardWalletResult
+from models import SpendingProfile, CardEvaluationResult, MultiCardWalletResult, Purchase, PurchaseResult
 from engine import (
     rank_cards_for_profile,
+    rank_cards_for_purchase,
     optimize_wallet_combo,
     optimize_top_wallets,
 )
@@ -41,6 +42,21 @@ def optimize_cards(
     except Exception as e:
         print(f"Error in /api/optimize: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/purchase", response_model=List[PurchaseResult])
+def best_card_for_purchase(
+    purchase: Purchase,
+    include_business: bool = Query(default=False),
+    first_year: bool = Query(default=False),
+):
+    """Which card earns the most on one purchase, in any category."""
+    cards, _ = load_cards()
+    unknown = set(purchase.card_ids or []) - {c.id for c in cards}
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Unknown card_ids: {sorted(unknown)}")
+    return rank_cards_for_purchase(
+        cards, purchase, include_business=include_business, first_year=first_year
+    )
 
 @app.post("/api/optimize-wallet", response_model=MultiCardWalletResult)
 def optimize_wallet(

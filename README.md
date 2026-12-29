@@ -10,6 +10,7 @@ SpendWise recommends credit cards based on how you actually spend. Enter your ye
 - **Best two-card pairs**: assigns each category to whichever card in the pair earns more
 - **No-annual-fee cards** and **no-fee pairs**
 - **Student mode**: cards available to people with no credit history
+- **Best card for one purchase**: `POST /api/purchase` ranks cards for a single purchase in any category (API only for now)
 - Handles spending caps and variable bonus categories (e.g. "your highest spending category")
 
 ## Tech stack
@@ -63,7 +64,7 @@ To change or add a card, edit `cards_seed.json` and run `seed_db.py` again. Set 
 
 Without `DATABASE_URL`, or if the database can't be reached, the API uses `cards_seed.json` directly. The API's root URL reports which source is in use.
 
-**How cards are valued:** points count as 1 cent each. Travel rates apply only when they cover flights and hotels booked directly. Rotating categories, and credits limited to certain merchants or booking portals, are not counted.
+**How cards are valued:** points count as 1 cent each. Flights and hotels are separate categories, valued at the rate for booking directly with the airline or hotel. Rotating categories, and credits limited to certain merchants or booking portals, are not counted.
 
 ## Status
 
