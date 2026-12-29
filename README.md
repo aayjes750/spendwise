@@ -16,16 +16,29 @@ SpendWise recommends credit cards based on how you actually spend. Enter your ye
 
 - **Backend:** Python, FastAPI, Pydantic (deployed on Render)
 - **Database:** Postgres
+- **Containers:** Docker, Docker Compose
 - **Frontend:** React + Vite (deployed on Vercel)
 - **Tests:** pytest regression suite, run on every push via GitHub Actions
 
-## Run locally
+## Run with Docker
+
+Starts the API and its own Postgres, already loaded with the cards:
+
+```bash
+docker compose up --build        # API at http://localhost:8000
+docker compose run --rm test     # all tests, including the Postgres ones
+docker compose down              # stop (add -v to delete the local database)
+```
+
+To point the frontend at it, run `VITE_API_URL=http://localhost:8000 npm run dev` in `frontend/`.
+
+## Run without Docker
 
 ```bash
 # backend
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn main:app --reload
 
 # frontend
