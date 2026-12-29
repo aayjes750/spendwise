@@ -2,6 +2,7 @@
   {
     "name": "Chase Freedom Unlimited",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -19,6 +20,7 @@
   {
     "name": "Chase Freedom Flex",
     "issuer": "Chase",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -37,6 +39,7 @@
   {
     "name": "Chase Freedom Rise",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -53,6 +56,7 @@
   {
     "name": "Chase Sapphire Preferred",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 95,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 750,
@@ -73,6 +77,7 @@
   {
     "name": "Chase Sapphire Reserve",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 795,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 1000,
@@ -93,6 +98,7 @@
   {
     "name": "Chase Slate",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -108,6 +114,7 @@
   {
     "name": "Prime Visa",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 150,
@@ -127,6 +134,7 @@
   {
     "name": "Amazon Visa",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 50,
@@ -146,6 +154,7 @@
   {
     "name": "DoorDash Rewards Mastercard",
     "issuer": "Chase",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -163,6 +172,7 @@
   {
     "name": "Chase Ink Business Unlimited",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 750,
@@ -178,6 +188,7 @@
   {
     "name": "Chase Ink Business Cash",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 750,
@@ -201,6 +212,7 @@
   {
     "name": "Chase Ink Business Preferred",
     "issuer": "Chase",
+    "network": "visa",
     "annual_fee": 95,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 1000,
@@ -221,6 +233,7 @@
   {
     "name": "Amex Gold",
     "issuer": "Amex",
+    "network": "amex",
     "annual_fee": 325,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 1000,
@@ -242,6 +255,7 @@
   {
     "name": "Amex Platinum",
     "issuer": "Amex",
+    "network": "amex",
     "annual_fee": 895,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 1750,
@@ -258,6 +272,7 @@
   {
     "name": "Amex Blue Cash Preferred",
     "issuer": "Amex",
+    "network": "amex",
     "annual_fee": 95,
     "annual_fee_waived_first_year": true,
     "signup_bonus_value": 250,
@@ -280,6 +295,7 @@
   {
     "name": "Amex Blue Cash Everyday",
     "issuer": "Amex",
+    "network": "amex",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -478,6 +494,7 @@
   {
     "name": "Discover it Cash Back",
     "issuer": "Discover",
+    "network": "discover",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -494,6 +511,7 @@
   {
     "name": "Discover it Miles",
     "issuer": "Discover",
+    "network": "discover",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -510,6 +528,7 @@
   {
     "name": "Discover it Chrome",
     "issuer": "Discover",
+    "network": "discover",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -531,6 +550,7 @@
   {
     "name": "Discover it Secured",
     "issuer": "Discover",
+    "network": "discover",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -547,6 +567,7 @@
   {
     "name": "Discover it Student Cash Back",
     "issuer": "Discover",
+    "network": "discover",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 100,
@@ -564,6 +585,7 @@
   {
     "name": "Discover it Student Chrome",
     "issuer": "Discover",
+    "network": "discover",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -586,6 +608,7 @@
   {
     "name": "Citi Double Cash",
     "issuer": "Citi",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -601,6 +624,7 @@
   {
     "name": "Citi Strata",
     "issuer": "Citi",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -620,6 +644,7 @@
   {
     "name": "Citi Strata Premier",
     "issuer": "Citi",
+    "network": "mastercard",
     "annual_fee": 95,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 600,
@@ -639,6 +664,7 @@
   {
     "name": "Costco Anywhere Visa",
     "issuer": "Citi",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -661,6 +687,7 @@
   {
     "name": "Citi Custom Cash",
     "issuer": "Citi",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -681,6 +708,7 @@
   {
     "name": "Wells Fargo Active Cash",
     "issuer": "Wells Fargo",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 100,
@@ -695,6 +723,7 @@
   {
     "name": "Wells Fargo Autograph",
     "issuer": "Wells Fargo",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -715,6 +744,7 @@
   {
     "name": "Wells Fargo Autograph Journey",
     "issuer": "Wells Fargo",
+    "network": "visa",
     "annual_fee": 95,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 600,
@@ -735,6 +765,7 @@
   {
     "name": "One Key Card",
     "issuer": "Wells Fargo",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 250,
@@ -754,6 +785,7 @@
   {
     "name": "Wells Fargo Signify Business Cash",
     "issuer": "Wells Fargo",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 500,
@@ -769,6 +801,7 @@
   {
     "name": "U.S. Bank Smartly Visa",
     "issuer": "U.S. Bank",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -784,6 +817,7 @@
   {
     "name": "U.S. Bank Cash+",
     "issuer": "U.S. Bank",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -809,6 +843,7 @@
   {
     "name": "U.S. Bank Altitude Connect",
     "issuer": "U.S. Bank",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -831,6 +866,7 @@
   {
     "name": "U.S. Bank Altitude Go",
     "issuer": "U.S. Bank",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -853,6 +889,7 @@
   {
     "name": "Bank of America Customized Cash Rewards",
     "issuer": "Bank of America",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -887,6 +924,7 @@
   {
     "name": "Bank of America Unlimited Cash Rewards",
     "issuer": "Bank of America",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -901,6 +939,7 @@
   {
     "name": "Bank of America Travel Rewards",
     "issuer": "Bank of America",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 250,
@@ -916,6 +955,7 @@
   {
     "name": "Bank of America Premium Rewards",
     "issuer": "Bank of America",
+    "network": "visa",
     "annual_fee": 95,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 600,
@@ -932,6 +972,7 @@
   {
     "name": "Bank of America Unlimited Cash Rewards for Students",
     "issuer": "Bank of America",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 200,
@@ -948,6 +989,7 @@
   {
     "name": "Bank of America Travel Rewards for Students",
     "issuer": "Bank of America",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 100,
@@ -964,6 +1006,7 @@
   {
     "name": "PayPal Cashback Mastercard",
     "issuer": "Synchrony",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -980,6 +1023,7 @@
   {
     "name": "Apple Card",
     "issuer": "Goldman Sachs",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -995,6 +1039,7 @@
   {
     "name": "Petal 2 Visa",
     "issuer": "WebBank",
+    "network": "visa",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,
@@ -1012,6 +1057,7 @@
   {
     "name": "Deserve EDU Mastercard",
     "issuer": "Deserve",
+    "network": "mastercard",
     "annual_fee": 0,
     "annual_fee_waived_first_year": false,
     "signup_bonus_value": 0,

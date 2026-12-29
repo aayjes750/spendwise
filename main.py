@@ -10,6 +10,7 @@ from engine import (
     rank_cards_for_purchase,
     optimize_wallet_combo,
     optimize_top_wallets,
+    STORE_RULES,
 )
 
 app = FastAPI(title="SpendWise API")
@@ -97,11 +98,15 @@ def ask(body: ai.AskRequest, request: Request):
         raise HTTPException(status_code=503, detail="The AI helper isn’t available right now. Please try again soon.")
 
     results = rank_cards_for_purchase(cards, purchase)
+    store_note = STORE_RULES.get(purchase.store)
+    if not results:  # only possible when every chosen card is refused by the store
+        raise HTTPException(status_code=422, detail=f"{store_note} None of the cards you picked will work there.")
     explanation, by_ai = ai.explain(purchase, results)
     return ai.AskResult(
         category=purchase.category,
         amount=purchase.amount,
         amount_note=amount_note,
+        store_note=store_note,
         results=results[:3],
         explanation=explanation,
         explained_by_ai=by_ai,

@@ -76,7 +76,7 @@ To change or add a card, edit `cards_seed.json` and run `seed_db.py` again. Set 
 
 Without `DATABASE_URL`, or if the database can't be reached, the API uses `cards_seed.json` directly. The API's root URL reports which source is in use.
 
-**How cards are valued:** points count as 1 cent each. Flights and hotels are separate categories, valued at the rate for booking directly with the airline or hotel. Rotating categories, and credits limited to certain merchants or booking portals, are not counted.
+**How cards are valued:** points count as 1 cent each. Flights and hotels are separate categories, valued at the rate for booking directly with the airline or hotel. Costco purchases compare only cards on networks Costco accepts in the US. Rotating categories, and credits limited to certain merchants or booking portals, are not counted.
 
 ## Status
 

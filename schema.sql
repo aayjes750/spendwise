@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS cards (
 
 -- Added after the first release, so existing databases need it added.
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS ongoing_rates jsonb;  -- rates that apply after year one
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS network text;         -- null = varies or unconfirmed
 
 CREATE TABLE IF NOT EXISTS reward_rates (
     card_id   text NOT NULL REFERENCES cards (id) ON DELETE CASCADE,

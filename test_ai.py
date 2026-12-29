@@ -50,8 +50,8 @@ def claude(monkeypatch):
     return fake
 
 
-def parsed(category="dining", amount=80, currency="USD"):
-    return json.dumps({"category": category, "amount": amount, "currency": currency})
+def parsed(category="dining", amount=80, currency="USD", store=None):
+    return json.dumps({"category": category, "store": store, "amount": amount, "currency": currency})
 
 
 def ask(question="$80 dinner, which card?", **body):
@@ -194,3 +194,25 @@ def test_card_list_has_what_the_picker_needs():
 def test_three_card_wallets_are_refused():
     response = api.post("/api/optimize-wallets?wallet_size=3", json={"dining": 100})
     assert response.status_code == 422
+
+
+def test_costco_answers_leave_out_cards_it_refuses(claude):
+    claude.reply(parsed("wholesale_clubs", 220, store="costco"))
+    data = ask("weekly costco run, 220 dollars").json()
+    assert "only take Visa" in data["store_note"]
+    assert not {r["card_name"] for r in data["results"]} & {"Apple Card", "Citi Double Cash"}
+    assert "store_rule" in claude.requests[1]["messages"][0]["content"]
+
+
+def test_owning_no_card_costco_takes_is_explained(claude):
+    claude.reply(parsed("wholesale_clubs", 220, store="costco"))
+    response = ask("costco, $220", card_ids=["amex_gold", "citi_double_cash"])
+    assert response.status_code == 422
+    assert "None of the cards you picked" in response.json()["detail"]
+
+
+def test_claude_is_not_handed_an_empty_conditions_list(claude):
+    claude.reply(parsed())
+    claude.reply("Use Amex Gold.")
+    ask(card_ids=["amex_gold"])
+    assert "conditions" not in claude.requests[1]["messages"][0]["content"]

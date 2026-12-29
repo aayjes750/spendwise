@@ -1,7 +1,7 @@
 from itertools import combinations, product
 from typing import Dict, FrozenSet, List, Optional, Set
 
-from models import CreditCard, SpendingProfile, CardEvaluationResult, MissedBonus, MultiCardWalletResult, Purchase, PurchaseResult
+from models import CreditCard, SpendingProfile, CardEvaluationResult, MissedBonus, MultiCardWalletResult, Purchase, PurchaseResult, Store
 
 # Categories that belong to a broader one. A card can use either name: a
 # "travel" rate, cap, credit or choice covers both flights and hotels, and a
@@ -35,6 +35,19 @@ DYNAMIC_CATEGORY_KEYS = AUTO_CATEGORY_KEYS | CHOICE_CATEGORY_KEYS
 # Caps that a card's variable bonus category counts toward. Any other cap
 # (e.g. one on streaming only) leaves the variable category uncapped.
 DYNAMIC_CAP_KEYS = DYNAMIC_CATEGORY_KEYS | {"custom_choice_and_grocery_combined"}
+
+# Credit card networks accepted by stores that don't take them all.
+# https://www.costco.com/online-payment-methods.html
+ACCEPTED_NETWORKS = {
+    Store.COSTCO: {"visa"},
+    Store.COSTCO_ONLINE: {"visa", "mastercard"},
+}
+STORE_RULES = {
+    Store.COSTCO: "Costco warehouses only take Visa credit cards.",
+    Store.COSTCO_ONLINE: "Costco.com only takes Visa and Mastercard credit cards.",
+}
+# Reward-rate key for cards that pay a special rate at a store.
+STORE_RATE_KEYS = {Store.COSTCO: "costco", Store.COSTCO_ONLINE: "costco"}
 
 RewardTable = Dict[FrozenSet[str], Dict[str, float]]
 
@@ -249,8 +262,26 @@ def _after_first_year(card: CreditCard) -> CreditCard:
     })
 
 
-def _purchase_conditions(card: CreditCard, cat: str) -> List[str]:
+def _accepted(card: CreditCard, store: Optional[Store]) -> bool:
+    """False only if the card is known not to work at the store."""
+    return store is None or card.network is None or card.network in ACCEPTED_NETWORKS[store]
+
+
+def _with_store_rate(card: CreditCard, purchase: Purchase) -> CreditCard:
+    rate = card.rates.get(STORE_RATE_KEYS.get(purchase.store))
+    cat = purchase.category.value
+    if rate is None or rate <= _base_rate(card, cat):
+        return card
+    return card.model_copy(update={"rates": {**card.rates, cat: rate}})
+
+
+def _purchase_conditions(card: CreditCard, cat: str, store: Optional[Store] = None) -> List[str]:
     conditions = []
+    if store is not None and card.network is None:
+        conditions.append(f"{STORE_RULES[store]} Check the logo on yours, because this card's network varies.")
+    if cat in ("flights", "hotels") and _base_rate(card, cat) > card.rates.get("catch_all", 0.01):
+        seller = "airline" if cat == "flights" else "hotel"
+        conditions.append(f"This assumes you book directly with the {seller}.")
     label = cat.replace("_", " ")
     key = _dynamic_key(card)
     uses_dynamic = (
@@ -289,11 +320,14 @@ def rank_cards_for_purchase(
     elif not include_business:
         cards = [c for c in cards if not c.is_business]
 
+    cards = [c for c in cards if _accepted(c, purchase.store)]
+
     cat = purchase.category.value
     results = []
     for card in cards:
         if not first_year:
             card = _after_first_year(card)
+        card = _with_store_rate(card, purchase)
         reward = sum(_best_breakdown(card, {cat: purchase.amount}).values())
         results.append(PurchaseResult(
             card_id=card.id,
@@ -301,7 +335,7 @@ def rank_cards_for_purchase(
             issuer=card.issuer,
             reward=round(reward, 2),
             rate=round(reward / purchase.amount, 4),
-            conditions=_purchase_conditions(card, cat),
+            conditions=_purchase_conditions(card, cat, purchase.store),
             note=card.note,
         ))
     # On a tie, prefer the card with fewer conditions attached.

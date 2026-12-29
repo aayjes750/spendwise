@@ -21,7 +21,8 @@ from typing import Dict, List, Optional
 import anthropic
 from pydantic import BaseModel, Field, ValidationError
 
-from models import Purchase, PurchaseCategory, PurchaseResult
+from engine import STORE_RULES
+from models import Purchase, PurchaseCategory, PurchaseResult, Store
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -42,6 +43,8 @@ category: the best match for what is being bought, or null if the text doesn't d
 - catch_all: any other purchase, including in-person shopping at general stores.
 If several purchases are described, use the first one.
 
+store: costco for a Costco warehouse or Costco gas station, costco_online for Costco.com, otherwise null.
+
 amount: the price as a plain number, or null if none is given. Never guess or convert it.
 currency: the ISO code of the amount. Use USD if no currency is mentioned, or null if there is no amount.
 
@@ -53,6 +56,8 @@ You explain a credit card recommendation that has already been worked out. The u
 Write two or three short, plain sentences to the shopper, with no formatting:
 - Say which card to use and what it earns on this purchase.
 - Mention the best card's conditions, and its note only if it affects this purchase.
+- If no conditions are listed, don't mention conditions. Never say that there are none, because real cards have fine print.
+- If there is a store_rule, mention it.
 - If it helps, compare it with the next card.
 
 Use only facts and numbers that appear in the JSON. Do no arithmetic and add no outside knowledge about any card."""
@@ -62,6 +67,7 @@ class ParsedQuestion(BaseModel):
     """What Claude must return. The API holds it to this shape."""
 
     category: Optional[PurchaseCategory]
+    store: Optional[Store]
     amount: Optional[float]
     currency: Optional[str]
 
@@ -77,6 +83,8 @@ class AskResult(BaseModel):
     amount: float
     # Set when the amount isn't the visitor's own, and says why.
     amount_note: Optional[str] = None
+    # Set when the store doesn't take every credit card.
+    store_note: Optional[str] = None
     results: List[PurchaseResult]
     explanation: str
     explained_by_ai: bool
@@ -161,7 +169,9 @@ def to_purchase(parsed: ParsedQuestion, card_ids: Optional[List[str]]) -> tuple:
     elif (parsed.currency or "USD").upper() != "USD":
         amount, note = 100, "I can only work in US dollars for now, so this uses $100."
     try:
-        return Purchase(category=parsed.category, amount=amount, card_ids=card_ids), note
+        return Purchase(
+            category=parsed.category, store=parsed.store, amount=amount, card_ids=card_ids
+        ), note
     except ValidationError as e:
         raise QuestionNotUnderstood("The amount has to be between $0 and $1,000,000.") from e
 
@@ -182,12 +192,15 @@ def _facts(purchase: Purchase, results: List[PurchaseResult]) -> str:
                 "name": r.card_name,
                 "earns": f"${r.reward:,.2f}",
                 "rate": f"{r.rate * 100:.4g}%",
-                "conditions": r.conditions,
-                "note": r.note,
+                # Left out when empty, so that Claude doesn't report "no conditions".
+                **({"conditions": r.conditions} if r.conditions else {}),
+                **({"note": r.note} if r.note else {}),
             }
             for r in results[:2]
         ],
     }
+    if purchase.store:
+        facts["store_rule"] = STORE_RULES[purchase.store]
     if len(results) > 1:
         facts["best_earns_more_by"] = f"${results[0].reward - results[1].reward:,.2f}"
     return json.dumps(facts)

@@ -205,6 +205,7 @@ export default function AskBox() {
             <p className="text-sm text-[#4B5B54]">
               {usd(answer.amount)}, {categoryLabel(answer.category)}
               {answer.amount_note && `. ${answer.amount_note}`}
+              {answer.store_note && `. ${answer.store_note}`}
             </p>
             <p className="mt-2 max-w-2xl">{answer.explanation}</p>
             <ol className="mt-4 max-w-md">
