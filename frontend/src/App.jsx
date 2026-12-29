@@ -2,17 +2,8 @@ import { useRef, useState } from 'react';
 import axios from 'axios';
 import { ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
 import AskBox from './AskBox';
-import { API_URL, SLOW_REQUEST_MS, WAKING_UP, usd } from './shared';
-
-const CATEGORIES = [
-  { id: 'grocery', label: 'Groceries', defaultVal: 6000 },
-  { id: 'dining', label: 'Dining & restaurants', defaultVal: 3600 },
-  { id: 'flights', label: 'Flights', defaultVal: 1400 },
-  { id: 'hotels', label: 'Hotels', defaultVal: 1000 },
-  { id: 'gas', label: 'Gas & transit', defaultVal: 1800 },
-  { id: 'streaming', label: 'Streaming & entertainment', defaultVal: 600 },
-  { id: 'catch_all', label: 'General & other spending', defaultVal: 4800 },
-];
+import StatementUpload from './StatementUpload';
+import { API_URL, CATEGORIES, SLOW_REQUEST_MS, WAKING_UP, usd } from './shared';
 
 const ENDPOINTS = {
   single: 'optimize',
@@ -77,6 +68,11 @@ export default function App() {
       ...prev,
       [category]: Math.max(0, Number(value) || 0),
     }));
+  };
+
+  const fillFromStatement = (amounts) => {
+    handleSettingChange();
+    setSpending(amounts);
   };
 
   const calculateOptimizedCards = async () => {
@@ -175,7 +171,8 @@ export default function App() {
           {/* Spending worksheet */}
           <section className="lg:col-span-5">
             <h2 className="font-['Fraunces',_serif] text-xl mb-1">Your annual spending</h2>
-            <p className="text-sm text-[#4B5B54] mb-5">Adjust each category to match your budget.</p>
+            <p className="text-sm text-[#4B5B54] mb-3">Adjust each category to match your budget.</p>
+            <StatementUpload onApply={fillFromStatement} />
 
             <div className="divide-y divide-[#C7D2C4]">
               {CATEGORIES.map((cat) => (
@@ -191,7 +188,7 @@ export default function App() {
                     type="range"
                     min="0"
                     max="20000"
-                    step="100"
+                    step="10"
                     value={spending[cat.id] || 0}
                     onChange={(e) => handleInputChange(cat.id, e.target.value)}
                     className="w-full h-[2px] bg-[#7C9985] rounded-none appearance-none cursor-pointer accent-[#16231F]

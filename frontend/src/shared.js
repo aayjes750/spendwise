@@ -13,3 +13,13 @@ export const usd = (n, digits = 2) => {
   });
   return n < 0 ? `-$${amount}` : `$${amount}`;
 };
+
+export const CATEGORIES = [
+  { id: 'grocery', label: 'Groceries', defaultVal: 6000 },
+  { id: 'dining', label: 'Dining & restaurants', defaultVal: 3600 },
+  { id: 'flights', label: 'Flights', defaultVal: 1400 },
+  { id: 'hotels', label: 'Hotels', defaultVal: 1000 },
+  { id: 'gas', label: 'Gas & transit', defaultVal: 1800 },
+  { id: 'streaming', label: 'Streaming & entertainment', defaultVal: 600 },
+  { id: 'catch_all', label: 'General & other spending', defaultVal: 4800 },
+];

@@ -6,6 +6,7 @@ SpendWise recommends credit cards based on how you actually spend. Enter your ye
 
 ## Features
 
+- **Bank statement upload**: fills in your spending from a CSV, read entirely in the browser
 - **Single-card ranking**: the best individual card for your spending
 - **Best two-card pairs**: assigns each category to whichever card in the pair earns more
 - **No-annual-fee cards** and **no-fee pairs**
@@ -20,7 +21,7 @@ SpendWise recommends credit cards based on how you actually spend. Enter your ye
 - **Database:** Postgres
 - **Containers:** Docker, Docker Compose
 - **Frontend:** React + Vite (deployed on Vercel)
-- **Tests:** pytest regression suite, run on every push via GitHub Actions
+- **Tests:** pytest (backend) and Vitest (frontend), run on every push via GitHub Actions
 
 ## How the AI helper works
 
@@ -32,6 +33,12 @@ SpendWise recommends credit cards based on how you actually spend. Enter your ye
 `POST /api/ask` runs all four steps. `POST /api/purchase` is step 3 alone, for when the category and amount are already known.
 
 It needs an `ANTHROPIC_API_KEY` environment variable on the server; the rest of the app works without one. Requests are limited per visitor and per day. These counters are in memory, so a restart resets them.
+
+## How statement upload works
+
+The CSV is parsed in the browser and never sent to the server. Only the yearly total per category is, when you ask for a ranking.
+
+It handles both sign conventions, separate debit and credit columns, summaries above the header, and files with no header. Rules match store names to categories; the bank's own category is the fallback, and stores matched by neither are listed first for you to check. Refunds lower the total of the store they came from. Payments and transfers aren't counted. The total is scaled to a year from the dates in the file, so one-off purchases in a short statement are overstated.
 
 ## Run with Docker
 
@@ -61,6 +68,7 @@ npm run dev
 
 # tests
 python3 -m pytest -v
+cd frontend && npm test
 ```
 
 ## Card database
