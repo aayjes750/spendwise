@@ -59,6 +59,7 @@ Write two or three short, plain sentences to the shopper, with no formatting:
 - If no conditions are listed, don't mention conditions. Never say that there are none, because real cards have fine print.
 - If there is a store_rule, mention it.
 - If it helps, compare it with the next card.
+- Leave out anything that doesn't affect this purchase. Don't say that you left it out.
 
 Use only facts and numbers that appear in the JSON. Do no arithmetic and add no outside knowledge about any card."""
 
