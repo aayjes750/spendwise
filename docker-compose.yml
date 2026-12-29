@@ -1,0 +1,66 @@
+# The backend and its own Postgres, for local development.
+#
+#   docker compose up --build          start everything (http://localhost:8000)
+#   docker compose run --rm test       run all tests, including the Postgres ones
+#   docker compose down                stop (add -v to delete the database too)
+#
+# This never touches the production database: the URLs below are fixed and
+# ignore any DATABASE_URL set in your terminal.
+
+services:
+  db:
+    image: postgres:16 # same version as the GitHub Actions tests
+    environment:
+      POSTGRES_USER: spendwise
+      POSTGRES_PASSWORD: local-only # fine here: the port isn't published
+      POSTGRES_DB: spendwise
+    volumes:
+      - pgdata:/var/lib/postgresql/data # keeps the data when the container is replaced
+    healthcheck:
+      # -h localhost: during first-time setup Postgres listens only on a Unix
+      # socket, so checking over TCP avoids reporting "ready" too early.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U spendwise"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Runs once: creates the tables, loads the cards, then exits.
+  seed:
+    build: &api-build
+      context: .
+      target: runtime
+    command: ["python", "seed_db.py"]
+    environment: &api-env
+      # "db" is the service name above; Compose makes it work as a hostname.
+      DATABASE_URL: postgresql://spendwise:local-only@db:5432/spendwise
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: *api-build
+    environment: *api-env
+    ports:
+      - "127.0.0.1:8000:8000" # this computer only, not the whole network
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  test:
+    profiles: ["test"] # not started by `docker compose up`
+    build:
+      context: .
+      target: test
+    environment:
+      TEST_DATABASE_URL: postgresql://spendwise:local-only@db:5432/spendwise
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

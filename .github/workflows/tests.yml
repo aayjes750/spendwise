@@ -28,8 +28,22 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
-          pip install pytest
+        run: pip install -r requirements-dev.txt
       - name: Run tests
         run: pytest -v
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the images and start the API with Postgres
+        run: docker compose up -d --build api
+      - name: Check that the API is reading from Postgres
+        run: |
+          curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://localhost:8000/ | tee response.json
+          grep -q '"card_source":"postgres"' response.json
+      - name: Run the tests inside the container
+        run: docker compose run --rm test
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs

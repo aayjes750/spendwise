@@ -1,0 +1,13 @@
+# Ignore everything, then allow only what the image needs. A new file (a .env
+# with secrets, node_modules, ...) can't end up in the image by accident.
+*
+!requirements.txt
+!requirements-dev.txt
+!main.py
+!engine.py
+!models.py
+!database.py
+!seed_db.py
+!schema.sql
+!cards_seed.json
+!test_*.py
