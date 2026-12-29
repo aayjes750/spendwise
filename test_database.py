@@ -64,7 +64,7 @@ def test_closed_cards_are_not_recommended():
 
 def test_portal_only_rate_is_not_applied_to_general_travel():
     card = CreditCard(name="A", reward_rates={"travel_portal_booking": 0.05, "catch_all": 0.01})
-    assert calculate_card_rewards(card, SpendingProfile(travel=1000)).annual_rewards == 10
+    assert calculate_card_rewards(card, SpendingProfile(flights=600, hotels=400)).annual_rewards == 10
 
 
 def test_first_year_multiplier_applies_alone_and_in_a_wallet():

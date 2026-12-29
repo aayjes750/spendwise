@@ -1,7 +1,18 @@
 from itertools import combinations, product
 from typing import Dict, FrozenSet, List, Optional, Set
 
-from models import CreditCard, SpendingProfile, CardEvaluationResult, MissedBonus, MultiCardWalletResult
+from models import CreditCard, SpendingProfile, CardEvaluationResult, MissedBonus, MultiCardWalletResult, Purchase, PurchaseResult
+
+# Categories that belong to a broader one. A card can use either name: a
+# "travel" rate, cap, credit or choice covers both flights and hotels, and a
+# "flights" rate overrides "travel" for flights.
+PARENT_CATEGORY = {
+    "flights": "travel",
+    "hotels": "travel",
+    "online_grocery": "grocery",
+    "amazon": "online_retail",
+    "phone": "internet_cable_phone",
+}
 
 # Categories that share a single combined spending cap on some cards
 # (e.g. one card that caps 5% across grocery + gas + dining together,
@@ -10,7 +21,7 @@ COMBINED_CAP_GROUPS = {
     "combined_bonus_categories": ["grocery", "gas", "dining"],
     "combined_business_bonus_categories": ["dining", "gas"],
     "gas_dining_combined_categories": ["gas", "dining"],
-    "custom_choice_and_grocery_combined": ["grocery"],
+    "custom_choice_and_grocery_combined": ["grocery", "wholesale_clubs"],
     "ink_preferred_combined_categories": ["travel", "dining"],
 }
 
@@ -28,9 +39,15 @@ DYNAMIC_CAP_KEYS = DYNAMIC_CATEGORY_KEYS | {"custom_choice_and_grocery_combined"
 RewardTable = Dict[FrozenSet[str], Dict[str, float]]
 
 
+def _covers(name: str, cat: str) -> bool:
+    """Whether a category name used by a card includes spending category `cat`."""
+    return name == cat or PARENT_CATEGORY.get(cat) == name
+
+
 def _base_rate(card: CreditCard, cat: str) -> float:
-    if cat in card.rates:
-        return card.rates[cat]
+    for name in (cat, PARENT_CATEGORY.get(cat)):
+        if name in card.rates:
+            return card.rates[name]
     # Rates that need a booking through the issuer's own travel portal
     # ("travel_portal_booking") are deliberately not applied to general travel.
     return card.rates.get("catch_all", 0.01)
@@ -50,16 +67,31 @@ def _dynamic_category_options(card: CreditCard, spend_map: Dict[str, float]) -> 
     key = _dynamic_key(card)
     if key is None:
         return [None]
+    # Flights and hotels count as one "travel" category here, as they do on
+    # the cards that offer this kind of bonus.
+    spend_by_name: Dict[str, float] = {}
+    for cat, spend in spend_map.items():
+        name = PARENT_CATEGORY.get(cat, cat)
+        spend_by_name[name] = spend_by_name.get(name, 0.0) + spend
     allowed = card.bonus_eligible_categories
     eligible = [
-        c for c in spend_map
-        if c != "catch_all" and (allowed is None or c in allowed)
+        name for name in spend_by_name
+        if name != "catch_all" and (allowed is None or name in allowed)
     ]
     if not eligible:
         return [None]
     if key in AUTO_CATEGORY_KEYS:
-        return [max(eligible, key=spend_map.get)]
+        return [max(eligible, key=spend_by_name.get)]
     return eligible
+
+
+def _counts_toward_cap(card: CreditCard, cat: str, is_dynamic_target: bool) -> bool:
+    if not (card.cap_cat and card.cap_limit):
+        return False
+    capped_names = COMBINED_CAP_GROUPS.get(card.cap_cat, [card.cap_cat])
+    return (is_dynamic_target and card.cap_cat in DYNAMIC_CAP_KEYS) or any(
+        _covers(name, cat) for name in capped_names
+    )
 
 
 def _earn_for_category(
@@ -79,23 +111,13 @@ def _earn_for_category(
     you evaluate for a given card (or wallet containing that card) so a
     combined cap is correctly shared instead of being reset per category.
     """
-    is_dynamic_target = dynamic_cat is not None and cat == dynamic_cat
+    is_dynamic_target = dynamic_cat is not None and _covers(dynamic_cat, cat)
     if is_dynamic_target:
         rate = card.rates.get(_dynamic_key(card), _base_rate(card, cat))
     else:
         rate = _base_rate(card, cat)
 
-    if not (card.cap_cat and card.cap_limit):
-        return spend * rate * _value_per_point(card)
-
-    group = COMBINED_CAP_GROUPS.get(card.cap_cat)
-    in_capped_group = (
-        (is_dynamic_target and card.cap_cat in DYNAMIC_CAP_KEYS)
-        or cat == card.cap_cat
-        or (group is not None and cat in group)
-    )
-
-    if not in_capped_group:
+    if not _counts_toward_cap(card, cat, is_dynamic_target):
         return spend * rate * _value_per_point(card)
 
     post_rate = card.rate_after_cap if card.rate_after_cap is not None else rate
@@ -177,7 +199,10 @@ def _effective_fee(card: CreditCard, spend_map: Dict[str, float]) -> float:
     base_fee = 0.0 if card.annual_fee_waived_first_year else card.annual_fee
     credit = card.credits
     if card.credits_category:
-        credit = min(credit, spend_map.get(card.credits_category, 0.0))
+        eligible_spend = sum(
+            spend for cat, spend in spend_map.items() if _covers(card.credits_category, cat)
+        )
+        credit = min(credit, eligible_spend)
     return max(0.0, base_fee - credit)
 
 
@@ -214,6 +239,73 @@ def rank_cards_for_profile(
     filtered_cards = [c for c in cards if include_business or not c.is_business]
     results = [calculate_card_rewards(c, spd) for c in filtered_cards]
     return sorted(results, key=lambda x: x.net_first_year_value, reverse=True)
+
+
+def _after_first_year(card: CreditCard) -> CreditCard:
+    """The card as it earns once its first-year boosts have ended."""
+    return card.model_copy(update={
+        "first_year_multiplier": 1.0,
+        "rates": {**card.rates, **(card.ongoing_rates or {})},
+    })
+
+
+def _purchase_conditions(card: CreditCard, cat: str) -> List[str]:
+    conditions = []
+    label = cat.replace("_", " ")
+    key = _dynamic_key(card)
+    uses_dynamic = (
+        key is not None
+        and _dynamic_category_options(card, {cat: 1.0}) != [None]
+        and card.rates[key] > _base_rate(card, cat)
+    )
+    if uses_dynamic and key in CHOICE_CATEGORY_KEYS:
+        conditions.append(f"You need to have picked the category that covers {label} on this card.")
+    elif uses_dynamic:
+        conditions.append(f"This has to be your top spending category on this card ({label}).")
+    if _counts_toward_cap(card, cat, uses_dynamic):
+        conditions.append(
+            f"The bonus rate covers about ${card.cap_limit:,.0f} of spending a year; "
+            "this assumes you haven't used any of it."
+        )
+    return conditions
+
+
+def rank_cards_for_purchase(
+    cards: List[CreditCard],
+    purchase: Purchase,
+    include_business: bool = False,
+    first_year: bool = False,
+) -> List[PurchaseResult]:
+    """
+    Cards ranked by what they earn on one purchase of any kind.
+
+    Uses the same rate, cap and choice rules as the yearly ranking, but leaves
+    out sign-up bonuses and annual fees, because those don't depend on which
+    card is used for a single purchase. First-year boosts count only when
+    `first_year` is set.
+    """
+    if purchase.card_ids is not None:
+        cards = [c for c in cards if c.id in purchase.card_ids]
+    elif not include_business:
+        cards = [c for c in cards if not c.is_business]
+
+    cat = purchase.category.value
+    results = []
+    for card in cards:
+        if not first_year:
+            card = _after_first_year(card)
+        reward = sum(_best_breakdown(card, {cat: purchase.amount}).values())
+        results.append(PurchaseResult(
+            card_id=card.id,
+            card_name=card.card_name,
+            issuer=card.issuer,
+            reward=round(reward, 2),
+            rate=round(reward / purchase.amount, 4),
+            conditions=_purchase_conditions(card, cat),
+            note=card.note,
+        ))
+    # On a tie, prefer the card with fewer conditions attached.
+    return sorted(results, key=lambda r: (-r.reward, len(r.conditions), r.card_name))
 
 
 def _reward_table(card: CreditCard, spend_map: Dict[str, float]) -> RewardTable:

@@ -227,6 +227,7 @@
     "signup_bonus_spend_requirement": 8000,
     "signup_bonus_timeline_months": 6,
     "reward_rates": {
+      "flights": 0.03,
       "dining": 0.04,
       "grocery": 0.04,
       "catch_all": 0.01
@@ -234,9 +235,9 @@
     "spending_cap_category": "grocery",
     "spending_cap_limit": 25000,
     "reward_rate_after_cap": 0.01,
-    "note": "Welcome offers vary; this is the \"as high as\" amount. 3x applies to flights only, so travel is counted at 1x. Statement credits are not counted.",
+    "note": "Welcome offers vary; this is the \"as high as\" amount. Hotels only earn a bonus when booked through Amex, so they are counted at 1x. Statement credits are not counted.",
     "source_url": "https://thepointsguy.com/credit-cards/amex-platinum-vs-amex-gold",
-    "last_verified": "2026-12-28"
+    "last_verified": "2026-12-29"
   },
   {
     "name": "Amex Platinum",
@@ -247,11 +248,12 @@
     "signup_bonus_spend_requirement": 12000,
     "signup_bonus_timeline_months": 6,
     "reward_rates": {
+      "flights": 0.05,
       "catch_all": 0.01
     },
-    "note": "Welcome offers vary; this is the \"as high as\" amount. 5x applies to flights and to prepaid hotels booked through Amex, so travel is counted at 1x. Statement credits and lounge access are not counted.",
+    "note": "Welcome offers vary; this is the \"as high as\" amount. Hotels only earn a bonus when booked through Amex, so they are counted at 1x. Statement credits and lounge access are not counted.",
     "source_url": "https://www.wealthpartnersservices.com/best-american-express-credit-cards.html",
-    "last_verified": "2026-12-28"
+    "last_verified": "2026-12-29"
   },
   {
     "name": "Amex Blue Cash Preferred",
@@ -719,15 +721,16 @@
     "signup_bonus_spend_requirement": 4000,
     "signup_bonus_timeline_months": 3,
     "reward_rates": {
-      "travel": 0.04,
+      "flights": 0.04,
+      "hotels": 0.05,
       "dining": 0.03,
       "catch_all": 0.01
     },
     "credits": 50,
-    "credits_category": "travel",
-    "note": "Hotels earn 5x and airlines 4x; travel is counted at 4x. Includes a $50 airline credit.",
+    "credits_category": "flights",
+    "note": "The $50 credit applies to airline purchases.",
     "source_url": "https://creditcards.wellsfargo.com/",
-    "last_verified": "2026-12-28"
+    "last_verified": "2026-12-29"
   },
   {
     "name": "One Key Card",
@@ -822,9 +825,8 @@
     "spending_cap_category": "gas",
     "spending_cap_limit": 4000,
     "reward_rate_after_cap": 0.01,
-    "note": "Unconfirmed: the $0 annual fee.",
-    "source_url": "https://www.usbank.com/credit-cards.html",
-    "last_verified": null
+    "source_url": "https://www.nerdwallet.com/credit-cards/reviews/us-bank-altitude-connect",
+    "last_verified": "2026-12-29"
   },
   {
     "name": "U.S. Bank Altitude Go",
@@ -869,11 +871,18 @@
       "gas",
       "dining",
       "travel",
-      "streaming"
+      "streaming",
+      "online_retail",
+      "drugstore",
+      "home_improvement",
+      "phone"
     ],
+    "ongoing_rates": {
+      "custom_choice_category": 0.03
+    },
     "note": "The chosen category earns 6% in the first year, then 3%.",
-    "source_url": "https://www.nerdwallet.com/best/credit-cards/cash-back",
-    "last_verified": "2026-12-27"
+    "source_url": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/",
+    "last_verified": "2026-12-29"
   },
   {
     "name": "Bank of America Unlimited Cash Rewards",

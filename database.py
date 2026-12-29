@@ -14,6 +14,7 @@ from typing import List, Optional, Tuple
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from models import CreditCard
 
@@ -40,6 +41,7 @@ COLUMNS = {
     "signup_bonus_timeline_months": "signup_bonus_timeline_months",
     "point_valuation": "point_valuation",
     "first_year_multiplier": "first_year_multiplier",
+    "ongoing_rates": "ongoing_rates",
     "spending_cap_category": "cap_cat",
     "spending_cap_limit": "cap_limit",
     "reward_rate_after_cap": "rate_after_cap",
@@ -67,6 +69,10 @@ def read_seed_file() -> List[CreditCard]:
         return [CreditCard(**card) for card in json.load(f)]
 
 
+def _to_db(value):
+    return Jsonb(value) if isinstance(value, dict) else value
+
+
 def seed(conn: psycopg.Connection) -> None:
     """Make the database match cards_seed.json. Safe to run repeatedly."""
     cards = read_seed_file()
@@ -85,7 +91,7 @@ def seed(conn: psycopg.Connection) -> None:
             ([c.id for c in cards],),
         )
         cur.executemany(
-            upsert, [[getattr(c, COLUMNS[col]) for col in columns] for c in cards]
+            upsert, [[_to_db(getattr(c, COLUMNS[col])) for col in columns] for c in cards]
         )
         cur.execute(
             "DELETE FROM reward_rates WHERE card_id = ANY(%s)", ([c.id for c in cards],)
