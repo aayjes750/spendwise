@@ -39,7 +39,10 @@ services:
 
   api:
     build: *api-build
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # Optional: passed through from your terminal or a .env file, for /api/ask.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "127.0.0.1:8000:8000" # this computer only, not the whole network
     depends_on:

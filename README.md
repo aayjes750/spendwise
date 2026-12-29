@@ -10,16 +10,28 @@ SpendWise recommends credit cards based on how you actually spend. Enter your ye
 - **Best two-card pairs**: assigns each category to whichever card in the pair earns more
 - **No-annual-fee cards** and **no-fee pairs**
 - **Student mode**: cards available to people with no credit history
-- **Best card for one purchase**: `POST /api/purchase` ranks cards for a single purchase in any category (API only for now)
+- **Ask about a purchase**: type “$80 dinner, which card?” and get a pick, optionally from only the cards you own
 - Handles spending caps and variable bonus categories (e.g. "your highest spending category")
 
 ## Tech stack
 
 - **Backend:** Python, FastAPI, Pydantic (deployed on Render)
+- **AI:** Claude API with structured outputs
 - **Database:** Postgres
 - **Containers:** Docker, Docker Compose
 - **Frontend:** React + Vite (deployed on Vercel)
 - **Tests:** pytest regression suite, run on every push via GitHub Actions
+
+## How the AI helper works
+
+1. Claude turns the question into a category and an amount, in a fixed schema.
+2. Pydantic validates them. Anything invalid is rejected.
+3. The same rules engine as the rest of the app ranks the cards. Claude does no math.
+4. Claude explains the ranking using only the engine's output. If the explanation contains a number the engine didn't produce, it is replaced by a plain template.
+
+`POST /api/ask` runs all four steps. `POST /api/purchase` is step 3 alone, for when the category and amount are already known.
+
+It needs an `ANTHROPIC_API_KEY` environment variable on the server; the rest of the app works without one. Requests are limited per visitor and per day. These counters are in memory, so a restart resets them.
 
 ## Run with Docker
 
