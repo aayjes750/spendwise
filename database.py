@@ -32,6 +32,7 @@ COLUMNS = {
     "id": "id",
     "name": "card_name",
     "issuer": "issuer",
+    "network": "network",
     "annual_fee": "annual_fee",
     "annual_fee_waived_first_year": "annual_fee_waived_first_year",
     "credits": "credits",

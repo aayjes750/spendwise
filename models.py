@@ -34,6 +34,9 @@ class CreditCard(BaseModel):
     id: Optional[str] = None
     card_name: str = Field(default="", alias="name")
     issuer: Optional[str] = "Generic"
+    # visa, mastercard, amex or discover. None if it varies or is unconfirmed
+    # (Capital One is moving many of its cards to Discover).
+    network: Optional[str] = None
     is_business: bool = Field(default=False, alias="is_business")
     is_student: bool = Field(default=False, alias="is_student")
     annual_fee: float = Field(default=0.0, alias="annual_fee")
@@ -125,8 +128,16 @@ class PurchaseCategory(str, Enum):
     CATCH_ALL = "catch_all"  # anything else
 
 
+class Store(str, Enum):
+    """Stores that don't take every credit card (US rules)."""
+
+    COSTCO = "costco"  # warehouses and their gas stations
+    COSTCO_ONLINE = "costco_online"
+
+
 class Purchase(BaseModel):
     category: PurchaseCategory
+    store: Optional[Store] = None
     amount: float = Field(gt=0, le=1_000_000, allow_inf_nan=False)
     # Compare only these cards, e.g. the ones someone owns. None means all.
     card_ids: Optional[List[str]] = None
